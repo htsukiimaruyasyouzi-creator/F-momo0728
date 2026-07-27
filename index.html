@@ -542,6 +542,8 @@ footer::before{content:'';position:absolute;inset:0;background:radial-gradient(e
 </head>
 <body>
 
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+
 <!-- BG LAYERS -->
 <canvas id="bg-canvas"></canvas>
 <canvas id="mirrorball-canvas"></canvas>
@@ -550,6 +552,8 @@ footer::before{content:'';position:absolute;inset:0;background:radial-gradient(e
 <div class="bubble-layer"  id="bubble-layer"></div>
 
 <div class="float-words-layer" id="float-words-layer"></div>
+
+<button id="bgm-toggle" aria-label="音楽を再生/停止" style="position:fixed;bottom:20px;right:20px;z-index:9999;width:46px;height:46px;border-radius:50%;border:none;background:rgba(6,0,16,.7);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 4px 20px rgba(255,107,157,.4)">🔇</button>
 
 <div class="page">
 
@@ -640,7 +644,7 @@ footer::before{content:'';position:absolute;inset:0;background:radial-gradient(e
   <h2 class="stitle rv-flip">ももちゃんのムービー</h2>
   <div class="vid-wrap rv-s">
     <div class="vid-box">
-      <video src="videos/movie.mp4" controls playsinline preload="metadata"
+      <video id="movie-video" src="videos/movie.mp4" controls playsinline preload="metadata"
         onerror="this.style.display='none';document.getElementById('vph').style.display='flex'"></video>
       <div id="vph" class="vid-ph" style="display:none"><span>🎬</span><p>videos/movie.mp4 を追加してください</p></div>
     </div>
@@ -720,7 +724,7 @@ footer::before{content:'';position:absolute;inset:0;background:radial-gradient(e
     </div>
     <div class="mem rv-r" style="transition-delay:.22s">
       <div class="mem-dot-col"><div class="mem-dot"></div></div>
-      <div class="mem-body"><p class="mem-date">一緒に過ごした日々</p><div class="mem-emoji">✈️</div><h3>二人だけの冒険</h3><p>沢山一緒にお出かけしたり、時にはその場で喧嘩したりもしたけども、ももちゃんとなら何でも思い出になる。「また行こうね」の言葉が、今も耳に残っているよ。</p></div>
+      <div class="mem-body"><p class="mem-date">一緒に過ごした旅行</p><div class="mem-emoji">✈️</div><h3>二人だけの冒険</h3><p>迷子になったり、予定が狂ったりしたけど、それさえも楽しかった。ももちゃんとなら何でも思い出になる。「また行こうね」の言葉が、今も耳に残っている。</p></div>
     </div>
     <div class="mem rv-l" style="transition-delay:.28s">
       <div class="mem-dot-col"><div class="mem-dot"></div></div>
@@ -794,6 +798,49 @@ document.addEventListener('mousemove',e=>{
 
 /* ══ HERO VIDEO ══ */
 document.getElementById('hero-video')?.play().catch(()=>{});
+
+/* ══ BACKGROUND MUSIC ══ */
+(function initBgm(){
+  const bgm=document.getElementById('bgm');
+  const btn=document.getElementById('bgm-toggle');
+  const movieVid=document.getElementById('movie-video');
+  if(!bgm||!btn) return;
+  bgm.volume=0.55;
+  let started=false;
+  let userMuted=false;
+  let duckedByVideo=false;
+  function tryPlay(){
+    bgm.play().then(()=>{started=true;btn.textContent='🔊'}).catch(()=>{});
+  }
+  tryPlay();
+  function startOnFirstInteraction(){
+    if(!started) tryPlay();
+    window.removeEventListener('click',startOnFirstInteraction);
+    window.removeEventListener('touchstart',startOnFirstInteraction);
+    window.removeEventListener('keydown',startOnFirstInteraction);
+    window.removeEventListener('scroll',startOnFirstInteraction);
+  }
+  window.addEventListener('click',startOnFirstInteraction);
+  window.addEventListener('touchstart',startOnFirstInteraction,{passive:true});
+  window.addEventListener('keydown',startOnFirstInteraction);
+  window.addEventListener('scroll',startOnFirstInteraction,{passive:true});
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(bgm.paused){userMuted=false;bgm.play();btn.textContent='🔊'}
+    else{userMuted=true;bgm.pause();btn.textContent='🔇'}
+  });
+  if(movieVid){
+    movieVid.addEventListener('play',()=>{
+      if(!bgm.paused){duckedByVideo=true;bgm.pause()}
+    });
+    const resumeBgm=()=>{
+      if(duckedByVideo&&!userMuted){bgm.play();btn.textContent='🔊'}
+      duckedByVideo=false;
+    };
+    movieVid.addEventListener('pause',resumeBgm);
+    movieVid.addEventListener('ended',resumeBgm);
+  }
+})();
 
 /* ══ STARFIELD + LASER BEAMS (2D canvas) ══ */
 const bgC=document.getElementById('bg-canvas'), bgCtx=bgC.getContext('2d');
