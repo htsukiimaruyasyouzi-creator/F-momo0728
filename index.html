@@ -1455,6 +1455,7 @@ albums.forEach(a=>{
 
   loadStackImgs(buildStack);
 })();
+  (function(){var v=document.getElementById('movie-video');if(!v)return;var L=['videos/movie.mp4','videos/pv.mp4'],i=0;v.addEventListener('ended',function(){if(i<L.length-1){i++;v.src=L[i];v.load();v.play();}else{i=0;v.src=L[0];v.load();}});})();
 </script>
 </body>
 </html>
